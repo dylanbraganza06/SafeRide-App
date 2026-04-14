@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "353865098830",
+    "project_id": "saferide-1c2b2",
+    "storage_bucket": "saferide-1c2b2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:353865098830:android:2c475bff6a9bd38400851f",
+        "android_client_info": {
+          "package_name": "com.saferide.saferide"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCKqSUWbQlZiv7D31Tsl4Vt5GB7zfxhgy4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

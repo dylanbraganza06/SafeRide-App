@@ -1,0 +1,70 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ─────────────────────────────────────────────────────────
+    // USERS collection
+    // Users can read/write only their own document
+    // ─────────────────────────────────────────────────────────
+    match /users/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null && request.auth.uid == userId
+        && isValidUserData(request.resource.data);
+      allow update: if request.auth != null && request.auth.uid == userId
+        && isValidUserData(request.resource.data);
+      allow delete: if false;
+    }
+
+    // ─────────────────────────────────────────────────────────
+    // DRIVERS collection
+    // Authenticated users can READ driver data
+    // Only Cloud Functions (admin SDK) can WRITE safety_score and classification
+    // ─────────────────────────────────────────────────────────
+    match /drivers/{driverId} {
+      allow read: if request.auth != null;
+      
+      // Users cannot modify safety_score or classification
+      allow create: if false;
+      allow update: if request.auth != null
+        && !request.resource.data.keys().hasAny(['safety_score', 'classification', 'score_updated_at']);
+      allow delete: if false;
+
+      // Rides subcollection — users can read all rides and add their own
+      match /rides/{rideId} {
+        allow read: if request.auth != null;
+        allow create: if request.auth != null
+          && isValidRideData(request.resource.data);
+        // Only Cloud Functions can update (to add gpt_analysis)
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+
+    // ─────────────────────────────────────────────────────────
+    // SOS LOGS — write-only from Cloud Functions
+    // Users can read their own SOS logs (by passenger name)
+    // ─────────────────────────────────────────────────────────
+    match /sos_logs/{logId} {
+      allow read: if request.auth != null;
+      allow write: if false; // Only Cloud Functions write here
+    }
+
+    // ─────────────────────────────────────────────────────────
+    // VALIDATION FUNCTIONS
+    // ─────────────────────────────────────────────────────────
+    function isValidUserData(data) {
+      return data.keys().hasAll(['name', 'email', 'emergency_contact_name', 'emergency_contact_number'])
+        && data.name is string && data.name.size() >= 2
+        && data.email is string && data.email.size() > 0
+        && data.emergency_contact_name is string
+        && data.emergency_contact_number is string;
+    }
+
+    function isValidRideData(data) {
+      return data.keys().hasAll(['driver_id', 'behavior_rating', 'driving_skill_rating', 'cleanliness_rating'])
+        && data.behavior_rating is number && data.behavior_rating >= 1 && data.behavior_rating <= 5
+        && data.driving_skill_rating is number && data.driving_skill_rating >= 1 && data.driving_skill_rating <= 5
+        && data.cleanliness_rating is number && data.cleanliness_rating >= 1 && data.cleanliness_rating <= 5;
+    }
+  }
+}
