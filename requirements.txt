@@ -1,0 +1,402 @@
+================================================================================
+  SafeRide — AI-Powered Driver Safety & Emergency Alert System
+  REQUIREMENTS & SETUP GUIDE
+================================================================================
+
+This file contains everything needed to clone, configure, and run
+the SafeRide Flutter project on a new system from scratch.
+
+--------------------------------------------------------------------------------
+SECTION 1 — SYSTEM REQUIREMENTS
+--------------------------------------------------------------------------------
+
+Operating System:
+  - Windows 10 / 11 (64-bit) recommended
+  - macOS 12+ also supported
+  - Linux (Ubuntu 20.04+) also supported
+
+Hardware (Minimum):
+  - RAM         : 8 GB (16 GB recommended)
+  - Storage     : 10 GB free disk space
+  - Internet    : Required (for Firebase, OpenAI, Twilio, Gradle dependencies)
+
+--------------------------------------------------------------------------------
+SECTION 2 — SOFTWARE TO INSTALL (in this order)
+--------------------------------------------------------------------------------
+
+1. FLUTTER SDK
+   Version  : 3.x or higher (stable channel)
+   Download : https://docs.flutter.dev/get-started/install
+   Steps:
+     a) Download Flutter SDK zip for your OS
+     b) Extract to a folder e.g. C:\FlutterDev\sdk\flutter (Windows)
+     c) Add flutter/bin to your system PATH environment variable
+     d) Run: flutter doctor
+        (Fix any issues it reports before continuing)
+
+2. DART SDK
+   Note     : Dart comes bundled with Flutter — no separate install needed.
+
+3. ANDROID STUDIO
+   Version  : Latest stable (Hedgehog or newer)
+   Download : https://developer.android.com/studio
+   Steps:
+     a) Install Android Studio
+     b) Open SDK Manager → install Android SDK API Level 33 (Android 13)
+     c) Create a virtual device (AVD):
+        Device Manager → Create Device → Pixel 6 → API 33
+     d) Install Flutter and Dart plugins:
+        Settings → Plugins → search Flutter → Install
+
+4. VS CODE (recommended editor)
+   Download : https://code.visualstudio.com
+   Extensions to install:
+     - Flutter   (by Dart Code)
+     - Dart      (by Dart Code)
+     - Firebase  (optional, for Firestore browsing)
+
+5. GIT
+   Download : https://git-scm.com/downloads
+   Required to clone the repository.
+
+6. NODE.JS
+   Version  : 18.x or higher (LTS recommended)
+   Download : https://nodejs.org
+   Required only for seeding Firestore data.
+   Verify:  node --version
+
+7. JAVA JDK
+   Version  : JDK 17 (required by Gradle / Android build)
+   Download : https://adoptium.net
+   Note     : Android Studio usually includes a bundled JDK.
+              If Gradle fails, set JAVA_HOME to JDK 17 path.
+
+--------------------------------------------------------------------------------
+SECTION 3 — API KEYS REQUIRED
+--------------------------------------------------------------------------------
+
+You need to obtain 3 sets of credentials before the app will work fully.
+All are available on free tier plans.
+
+------------------------------------------
+3.1 OPENAI API KEY
+------------------------------------------
+Purpose  : GPT-4o-mini review analysis on Check Driver
+Free     : Yes — $5 credit on new account signup
+Steps:
+  a) Go to  https://platform.openai.com
+  b) Sign up or log in
+  c) Click your profile (top right) → View API Keys
+  d) Click "Create new secret key"
+  e) Copy the key — it starts with "sk-..."
+  f) IMPORTANT: You only see it once. Save it immediately.
+
+Where to paste:
+  File: lib/data/datasources/cloud_functions_datasource.dart
+  Line: static const String _openAiApiKey = 'PASTE_HERE';
+
+------------------------------------------
+3.2 TWILIO CREDENTIALS (3 values needed)
+------------------------------------------
+Purpose  : Send SOS emergency SMS to emergency contact
+Free     : Yes — free trial account
+Steps:
+  a) Go to  https://www.twilio.com
+  b) Sign up for a free trial account
+  c) Verify your phone number during signup
+  d) From the Console Dashboard, copy:
+       - Account SID  (starts with "AC...")
+       - Auth Token   (click the eye icon to reveal)
+  e) Get a Twilio phone number:
+       Phone Numbers → Manage → Buy a Number → select any SMS-capable number
+  f) Verify the emergency contact number:
+       Phone Numbers → Manage → Verified Caller IDs → Add New Number
+       (Free trial can only SMS verified numbers)
+
+Where to paste:
+  File: lib/data/datasources/cloud_functions_datasource.dart
+  Lines:
+    static const String _twilioAccountSid = 'PASTE_ACCOUNT_SID';
+    static const String _twilioAuthToken  = 'PASTE_AUTH_TOKEN';
+    static const String _twilioFromNumber = 'PASTE_TWILIO_NUMBER'; // e.g. +15551234567
+
+------------------------------------------
+3.3 FIREBASE PROJECT CREDENTIALS
+------------------------------------------
+Purpose  : Authentication + Firestore database
+Free     : Yes — Firebase Spark plan (no credit card needed)
+Steps:
+  a) Go to  https://console.firebase.google.com
+  b) Click "Add project" → name it (e.g. saferide-yourname)
+  c) Disable Google Analytics (optional) → Create project
+
+  Enable Authentication:
+    d) Build → Authentication → Get Started
+    e) Sign-in method → Email/Password → Enable → Save
+
+  Create Firestore Database:
+    f) Build → Firestore Database → Create Database
+    g) Select region: asia-south1 (Mumbai) or nearest to you
+    h) Start in Production mode → Enable
+
+  Register Android App:
+    i)  Project Settings (gear icon) → Add App → Android icon
+    j)  Package name: com.saferide.saferide
+    k)  App nickname: SafeRide (optional)
+    l)  Click Register App
+    m)  Download google-services.json
+    n)  Place it at: android/app/google-services.json
+
+  Generate Service Account (for seeding data):
+    o) Project Settings → Service Accounts → Generate New Private Key
+    p) Download the JSON file
+    q) Rename it to: serviceAccount.json
+    r) Place it in the project root folder
+
+--------------------------------------------------------------------------------
+SECTION 4 — PROJECT SETUP STEPS
+--------------------------------------------------------------------------------
+
+Step 1 — Clone the repository
+  git clone https://github.com/yourusername/saferide.git
+  cd saferide
+
+Step 2 — Place Firebase config file
+  Copy google-services.json into:
+    android/app/google-services.json
+
+Step 3 — Install FlutterFire CLI and configure Firebase
+  dart pub global activate flutterfire_cli
+  firebase login
+  flutterfire configure
+  (Select your Firebase project when prompted)
+  (This generates: lib/firebase_options.dart automatically)
+
+Step 4 — Add API keys
+  Open: lib/data/datasources/cloud_functions_datasource.dart
+  Fill in all 4 values:
+    _openAiApiKey
+    _twilioAccountSid
+    _twilioAuthToken
+    _twilioFromNumber
+
+Step 5 — Install Flutter dependencies
+  flutter pub get
+
+Step 6 — Deploy Firestore security rules
+  firebase deploy --only firestore:rules
+
+Step 7 — Seed the Firestore database
+  Place these two files in the project root:
+    - serviceAccount.json          (from Firebase service account)
+    - safedriver_balanced_100_drivers_500_plus_rides_long_reviews.json
+
+  Then run:
+    npm install firebase-admin
+    node seed_firestore.js
+  
+  Expected output: "Seeded 100 drivers and 558 rides successfully"
+
+Step 8 — Start the emulator or connect a device
+  Option A — Emulator:
+    Open Android Studio → Device Manager → Start Pixel 6 (API 33)
+  Option B — Physical device:
+    Enable Developer Options on your Android phone
+    Enable USB Debugging
+    Connect via USB
+
+Step 9 — Run the app
+  flutter run
+
+  First build takes 3–5 minutes (Gradle downloads dependencies).
+  Subsequent runs are much faster (30–60 seconds).
+
+--------------------------------------------------------------------------------
+SECTION 5 — FLUTTER PACKAGES (auto-installed by flutter pub get)
+--------------------------------------------------------------------------------
+
+Package                   Version     Purpose
+---------------------------------------------------------
+firebase_core             ^3.1.0      Firebase initialization
+firebase_auth             ^5.1.0      User authentication
+cloud_firestore           ^5.1.0      NoSQL database
+firebase_messaging        ^15.0.0     Push notifications
+flutter_riverpod          ^2.5.1      State management
+riverpod_annotation       ^2.3.5      Riverpod code generation
+geolocator                ^12.0.0     GPS location for SOS
+permission_handler        ^11.3.1     Runtime permissions
+google_fonts              ^6.2.1      Typography
+flutter_animate           ^4.5.0      Animations
+lottie                    ^3.1.2      Lottie animations
+cached_network_image      ^3.3.1      Image caching
+shimmer                   ^3.0.0      Loading shimmer effect
+fl_chart                  ^0.68.0     Radar chart on risk screen
+intl                      ^0.19.0     Date/number formatting
+uuid                      ^4.4.0      Unique ID generation
+shared_preferences        ^2.3.1      Local storage
+connectivity_plus         ^6.0.3      Network connectivity check
+http                      ^1.2.1      OpenAI + Twilio HTTP calls
+
+Dev Dependencies:
+flutter_lints             ^4.0.0      Code linting
+build_runner              ^2.4.11     Code generation
+riverpod_generator        ^2.4.0      Riverpod generator
+
+--------------------------------------------------------------------------------
+SECTION 6 — FIREBASE CLI COMMANDS REFERENCE
+--------------------------------------------------------------------------------
+
+Install Firebase CLI (one time):
+  npm install -g firebase-tools
+
+Login:
+  firebase login
+
+Initialize project (only if starting fresh):
+  firebase init
+
+Deploy Firestore rules only:
+  firebase deploy --only firestore:rules
+
+Deploy Firestore indexes only:
+  firebase deploy --only firestore:indexes
+
+--------------------------------------------------------------------------------
+SECTION 7 — ENVIRONMENT VARIABLE (for seeding only)
+--------------------------------------------------------------------------------
+
+Windows (PowerShell):
+  $env:GOOGLE_APPLICATION_CREDENTIALS=".\serviceAccount.json"
+  node seed_firestore.js
+
+Windows (Command Prompt):
+  set GOOGLE_APPLICATION_CREDENTIALS=.\serviceAccount.json
+  node seed_firestore.js
+
+macOS / Linux:
+  export GOOGLE_APPLICATION_CREDENTIALS=./serviceAccount.json
+  node seed_firestore.js
+
+--------------------------------------------------------------------------------
+SECTION 8 — COMMON ERRORS AND FIXES
+--------------------------------------------------------------------------------
+
+ERROR: google-services.json not found
+  FIX: Download from Firebase Console → Project Settings → Your Android App
+       Place at: android/app/google-services.json
+
+ERROR: lib/firebase_options.dart not found
+  FIX: Run: flutterfire configure
+       Select your Firebase project when prompted
+
+ERROR: flutter pub get fails
+  FIX: Check internet connection
+       Run: flutter clean
+       Then: flutter pub get
+
+ERROR: Gradle build hangs / takes too long
+  FIX: Open android/gradle.properties and add:
+         org.gradle.jvmargs=-Xmx2048m
+         org.gradle.daemon=false
+       Then run: flutter clean && flutter run
+
+ERROR: SOS SMS not delivered (Twilio error 21608)
+  FIX: The recipient number is not verified on Twilio free trial
+       Go to: console.twilio.com → Phone Numbers → Verified Caller IDs
+       Add and verify the emergency contact number
+
+ERROR: GPT analysis returns 0,0,0
+  FIX: Check OpenAI API key is correct in cloud_functions_datasource.dart
+       Check balance at: platform.openai.com → Usage
+
+ERROR: No driver found for cab number
+  FIX: Make sure you ran seed_firestore.js successfully
+       Check Firestore console for data in drivers collection
+
+ERROR: Bottom overflowed by XX pixels (keyboard)
+  FIX: Already fixed in login_screen.dart and register_screen.dart
+       Ensure resizeToAvoidBottomInset: true is set on Scaffold
+
+--------------------------------------------------------------------------------
+SECTION 9 — PROJECT FOLDER STRUCTURE
+--------------------------------------------------------------------------------
+
+saferide/
+├── android/                          Android native project
+│   └── app/
+│       ├── google-services.json      ← Place Firebase config here
+│       └── src/main/AndroidManifest.xml
+├── lib/
+│   ├── main.dart                     App entry point + routes
+│   ├── core/
+│   │   ├── constants/app_constants.dart   Formula weights + thresholds
+│   │   ├── theme/app_theme.dart           Colors + Material 3 theme
+│   │   └── utils/
+│   │       ├── safety_calculator.dart     All scoring formulas
+│   │       └── validators.dart            Form validators
+│   ├── data/
+│   │   ├── datasources/
+│   │   │   └── cloud_functions_datasource.dart  ← API KEYS GO HERE
+│   │   ├── models/
+│   │   │   ├── driver_model.dart
+│   │   │   ├── safety_score_model.dart
+│   │   │   └── user_model.dart
+│   │   └── repositories/
+│   │       ├── auth_repository.dart
+│   │       └── driver_repository.dart
+│   ├── presentation/
+│   │   ├── providers/
+│   │   ├── screens/
+│   │   └── widgets/
+│   └── firebase_options.dart         ← Auto-generated by flutterfire configure
+├── firestore.rules                   Firestore security rules
+├── firestore.indexes.json            Firestore indexes
+├── firebase.json                     Firebase project config
+├── seed_firestore.js                 ← Run this to seed data
+├── serviceAccount.json               ← Place Firebase service account here
+├── safedriver_balanced_100_drivers_500_plus_rides_long_reviews.json  ← Dataset
+├── pubspec.yaml                      Flutter dependencies
+└── REQUIREMENTS.txt                  This file
+
+--------------------------------------------------------------------------------
+SECTION 10 — COST SUMMARY
+--------------------------------------------------------------------------------
+
+Service             Plan              Cost
+----------------------------------------------------
+Firebase            Spark (free)      $0.00
+OpenAI GPT-4o-mini  Pay-as-you-go     ~$0.0001 per analysis
+                    ($5 free credit   Free for demo/testing
+                    on new signup)
+Twilio SMS          Free trial        $0.00 (verified numbers only)
+----------------------------------------------------
+TOTAL for demo/college project:       $0.00
+
+--------------------------------------------------------------------------------
+SECTION 11 — IMPORTANT NOTES
+--------------------------------------------------------------------------------
+
+1. NEVER commit google-services.json to GitHub
+   Add to .gitignore:
+     google-services.json
+     serviceAccount.json
+     **/google-services.json
+
+2. NEVER commit serviceAccount.json to GitHub
+   This file has full admin access to your Firebase project.
+
+3. NEVER commit your API keys to GitHub
+   Before pushing, make sure cloud_functions_datasource.dart
+   has placeholder values like 'YOUR_OPENAI_API_KEY' not real keys.
+
+4. The dataset JSON file is large (~2MB)
+   It is safe to commit to GitHub but consider adding to .gitignore
+   if you want to keep the repo lightweight.
+
+5. firebase_options.dart is auto-generated
+   It is safe to commit. It contains only public config identifiers,
+   not private keys.
+
+--------------------------------------------------------------------------------
+  SafeRide — Built with Flutter + Firebase + OpenAI + Twilio
+--------------------------------------------------------------------------------
